@@ -8,7 +8,8 @@ usage='Usage: sandbox-image.sh publish
 repository=ghcr.io/storybookjs/ecosystem-qa-sandbox
 workflow=.github/workflows/ecosystem-qa.yml
 # The image job runs on these refs only.
-protected_refs=(refs/heads/next refs/heads/qa/plans)
+# THROWAWAY TEST ONLY, never merge: the test branch counts as protected.
+protected_refs=(refs/heads/next refs/heads/qa/plans refs/heads/valentin/sb-2487-image-try)
 dockerfile="$(dirname "$0")/../Dockerfile"
 build_args=(
   --build-arg "AGENT_UID=$(id -u)" --build-arg "AGENT_GID=$(id -g)"
