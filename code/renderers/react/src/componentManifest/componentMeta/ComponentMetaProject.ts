@@ -122,6 +122,8 @@ export class ComponentMetaProject
           const hostVersion = getHostScriptVersion(fileName);
           return `${hostVersion}:${this.files.getScriptVersion(fileName)}`;
         },
+        hasInvalidatedResolutions: (fileName: string) =>
+          this.files.hasInvalidatedResolutions(fileName),
       }),
       this.documentRegistry
     );
@@ -170,6 +172,47 @@ export class ComponentMetaProject
     }
   }
 
+  // Whether an import of the file found no module, but would now find a file the program lacks.
+  private importsNewFile(program: ts.Program, fileName: string): boolean {
+    const typescript = this.typescript;
+    const { allowJs, resolveJsonModule } = this.commandLine.options;
+    const checker = program.getTypeChecker();
+    const sourceFile = program.getSourceFile(fileName);
+    return !!sourceFile?.statements.some((statement) => {
+      const specifier =
+        typescript.isImportDeclaration(statement) || typescript.isExportDeclaration(statement)
+          ? statement.moduleSpecifier
+          : undefined;
+      if (
+        !specifier ||
+        !typescript.isStringLiteral(specifier) ||
+        checker.getSymbolAtLocation(specifier)
+      ) {
+        return false;
+      }
+      const resolved = typescript.resolveModuleName(
+        specifier.text,
+        fileName,
+        this.commandLine.options,
+        typescript.sys,
+        undefined,
+        undefined,
+        program.getModeForUsageLocation(sourceFile, specifier)
+      ).resolvedModule;
+      // A package, or a file the program leaves out by its extension, also has no symbol.
+      const included =
+        /\.d?[cm]?tsx?$/.test(resolved?.extension ?? '') ||
+        (allowJs && /\.[cm]?jsx?$/.test(resolved?.extension ?? '')) ||
+        (resolveJsonModule && resolved?.extension === '.json');
+      return (
+        !!resolved &&
+        !resolved.isExternalLibraryImport &&
+        !!included &&
+        !program.getSourceFile(resolved.resolvedFileName)
+      );
+    });
+  }
+
   extractPropsFromStories(entries: StoryRef[]): void {
     this.entries = entries;
 
@@ -188,6 +231,20 @@ export class ComponentMetaProject
     const closure = importClosure(this.docgenTypeScript, program.getTypeChecker(), entryFiles);
     if (this.files.ensureFresh(closure)) {
       program = this.service.getProgram();
+      if (!program) {
+        return;
+      }
+    }
+    // An import that failed can resolve now that its file was created, which needs a new resolution.
+    const currentProgram = program;
+    const importers = closure.filter((fileName) => this.importsNewFile(currentProgram, fileName));
+    if (importers.length > 0) {
+      this.files.invalidateResolutions(importers);
+      try {
+        program = this.service.getProgram();
+      } finally {
+        this.files.invalidateResolutions([]);
+      }
       if (!program) {
         return;
       }
