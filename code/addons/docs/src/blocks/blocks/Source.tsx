@@ -77,9 +77,10 @@ const useCode = ({
   storyContext: ReturnType<DocsContextProps['getStoryContext']>;
   typeFromProps: SourceType;
   transformFromProps?: SourceProps['transform'];
-}): SourceItem => {
+  // `original`: the code is the story's source as written, which is JavaScript or TypeScript
+  // whatever the renderer's markup is written in.
+}): SourceItem & { original?: boolean } => {
   const parameters = storyContext.parameters ?? {};
-  const { __isArgsStory: isArgsStory } = parameters;
   const sourceParameters = (parameters.docs?.source || {}) as SourceParameters;
 
   const type = typeFromProps || sourceParameters.type || SourceType.AUTO;
@@ -88,8 +89,8 @@ const useCode = ({
   const useSnippet =
     // if user has explicitly set this as dynamic, use snippet
     type === SourceType.DYNAMIC ||
-    // if this is an args story and there's a snippet
-    (type === SourceType.AUTO && staticSnippet && isArgsStory);
+    // if something says how the story is drawn
+    (type === SourceType.AUTO && staticSnippet);
 
   const sourceKind: 'service' | 'emitted' | 'original' = useSnippet
     ? serviceSnippet
@@ -119,7 +120,7 @@ const useCode = ({
     return { code: sourceParameters.code };
   }
 
-  return transformedSource;
+  return { ...transformedSource, original: sourceKind === 'original' };
 };
 
 // state is used by the Canvas block, which also calls useSourceProps
@@ -156,7 +157,11 @@ export const useSourceProps = (
 
   const source = story ? getStorySource(story.id, argsForSource, sourceContext) : null;
 
-  const { code: transformedCode, language: snippetLanguage } = useCode({
+  const {
+    code: transformedCode,
+    language: snippetLanguage,
+    original,
+  } = useCode({
     snippet: source,
     serviceSnippet,
     storyContext: { ...storyContext, args: argsForSource },
@@ -171,7 +176,7 @@ export const useSourceProps = (
   const sourceParameters = (story?.parameters?.docs?.source || {}) as SourceParameters;
   let format = props.format;
 
-  const language = props.language ?? sourceParameters.language;
+  const language = props.language ?? (original ? 'jsx' : sourceParameters.language);
   const dark = props.dark ?? sourceParameters.dark ?? false;
 
   if (props.code === undefined && !story) {
@@ -224,7 +229,7 @@ const SourceWithStoryDocsSnippet: FC<
     [argsUpdate, story, docsContext, props.__forceInitialArgs]
   );
   const { data } = useServiceStoryLiveSnippet(story, args);
-  const serviceSnippet = data?.snippet ?? '';
+  const serviceSnippet = data?.markup ?? '';
   const serviceWarning = data?.warning;
   const sourceProps = useSourceProps(
     props,

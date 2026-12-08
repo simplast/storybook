@@ -1,5 +1,7 @@
 <h1>Migration</h1>
 
+- [From version 11.0.x to 11.1.0](#from-version-110x-to-1110)
+  - [The Code panel is now part of the Controls panel](#the-code-panel-is-now-part-of-the-controls-panel)
 - [From version 10.x to 11.0.0](#from-version-10x-to-1100)
   - [`@storybook/codemod` is no longer published](#storybookcodemod-is-no-longer-published)
   - [ESLint plugin: `meta-inline-properties` replaced by `static-csf-properties`](#eslint-plugin-meta-inline-properties-replaced-by-static-csf-properties)
@@ -650,6 +652,17 @@
   - [Webpack upgrade](#webpack-upgrade)
   - [Packages renaming](#packages-renaming)
   - [Deprecated embedded addons](#deprecated-embedded-addons)
+
+## From version 11.0.x to 11.1.0
+
+### The Code panel is now part of the Controls panel
+
+A story's code no longer has a panel of its own. It stands in the Controls panel of its story page, above the controls, and under the story on a docs page, where it is always open: the "Show code" button is gone.
+
+- `parameters.docs.codePanel: false` leaves the code out of the Controls panel, as it hid the Code panel before.
+- `sourceState: 'hidden'` on a `Canvas` block, or as `parameters.docs.canvas.sourceState`, now shows the code like `'shown'`. Use `'none'` to leave it out.
+- The panel id `storybook/docs/panel` is gone, so a URL with `addonPanel=storybook/docs/panel`, or an addon that selects that panel, opens the first panel instead. `@storybook/addon-docs` no longer has a `manager` entry.
+- A story with `parameters.controls.disable` keeps the Controls panel for its code, without the controls.
 
 ## From version 10.x to 11.0.0
 

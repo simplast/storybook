@@ -234,7 +234,7 @@ describe('useSourceProps — source transform handling (issue #35889)', () => {
     expect(result.current.code).toBe('T:<Button />');
   });
 
-  it('transforms originalSource once for auto non-args story even when snippet is present', () => {
+  it('shows the emitted snippet of an auto story that takes no args, transformed once', () => {
     const storyContext: ReducedStoryContext = {
       id: 'story--primary',
       parameters: {
@@ -275,7 +275,7 @@ describe('useSourceProps — source transform handling (issue #35889)', () => {
       }
     );
 
-    expect(result.current.code).toBe('T:<Button />');
+    expect(result.current.code).toBe('T:<Snippet />');
   });
 
   it('applies transformFromProps to emitted snippet when explicitly provided on props', () => {
