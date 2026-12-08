@@ -58,6 +58,7 @@ export type { StoryDocsService } from './services/story-docs/definition.ts';
 export { selectLiveSnippetForStory, type StoryArgs } from './services/story-docs/live-snippet.ts';
 export {
   prependImportToSnippet,
+  selectMarkupForStory,
   selectSnippetForStory,
   selectStoryDoc,
   selectWarningForStory,

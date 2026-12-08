@@ -42,6 +42,8 @@ import {
   printAttributes,
   printChildren,
 } from '../snippet-values.ts';
+import type { MarkupRange } from 'storybook/internal/types';
+
 import { invariant } from './utils.ts';
 
 function renderFunctionOf(resolution: RenderResolution) {
@@ -93,6 +95,25 @@ export function getCodeSnippet(
     imports: importedBind ? [...imports, importedBind.importRef] : imports,
     unresolved,
   };
+}
+
+// Where a snippet of `getCodeSnippet` holds how the story is drawn: the JSX of a story that takes
+// nothing and is one piece of JSX, or else its function. A `function` declaration is that as it
+// stands, so it has no range.
+export function markupRangeOf(snippet: string): MarkupRange | undefined {
+  const { body } = parseModule(snippet).program;
+  const init =
+    body.length === 1 && body[0].type === 'VariableDeclaration'
+      ? body[0].declarations[0]?.init
+      : undefined;
+  if (!init) {
+    return undefined;
+  }
+  const drawn =
+    init.type === 'ArrowFunctionExpression' && init.params.length === 0 && isJsx(init.body)
+      ? init.body
+      : init;
+  return { start: drawn.start, end: drawn.end };
 }
 
 type Args = Record<string, Node>;
